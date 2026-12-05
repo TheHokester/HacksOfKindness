@@ -42,7 +42,10 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
-    if (demo) history.replaceState(null, '', location.pathname)
+    if (demo) {
+      history.replaceState(null, '', location.pathname)
+      localStorage.removeItem('stw.events.v1') // fresh badge events for each demo run
+    }
   }, [demo])
   useEffect(() => {
     saveEntries(entries)

@@ -3,18 +3,18 @@ import { useRef, useState, type ReactNode } from 'react'
 import { KINDS, KIND_ORDER, conditionsFor } from '../data/feed'
 import { moodLabel, type Entry } from '../store'
 import { Face, LevelBadge } from '../components/ui'
+import { BadgePip } from '../components/Badges'
 import { PLACE_TAGS, PLACE_TYPES, VISIT_TIMES, slugify, type Attachment, type Channel, type ChannelKind } from './data'
 
 // ---------- small building blocks ----------
 
-export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+export function Avatar({ name, color, size = 40, badge }: { name: string; color: string; size?: number; badge?: string }) {
   return (
-    <span
-      className="grid shrink-0 place-items-center rounded-full font-bold text-[#04101f]"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.42 }}
-      aria-hidden="true"
-    >
-      {name.slice(0, 1).toUpperCase()}
+    <span className="relative inline-block shrink-0" style={{ width: size, height: size }} aria-hidden="true">
+      <span className="grid size-full place-items-center rounded-full font-bold text-[#04101f]" style={{ background: color, fontSize: size * 0.42 }}>
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+      <BadgePip id={badge} avatar={size} />
     </span>
   )
 }

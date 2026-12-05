@@ -1,6 +1,8 @@
 import { ChevronRight, Lock, MessageCircleHeart, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
+import { BadgeGrid, BadgeStrip } from '../components/Badges'
+import { badgeStates } from '../badges'
 import { ShareStatus } from '../components/ShareStatus'
 import { MOODS, dayKey, fmtDate, fmtTime, moodLabel, type Entry, type Mood, type Settings } from '../store'
 import { NearYou } from '../components/NearYou'
@@ -18,6 +20,8 @@ interface Props {
 
 export function Today({ entries, settings, onStart, onQuick, onOpenRecord, onChangeArea, onAddPeople }: Props) {
   const [sheet, setSheet] = useState(false)
+  const [badgesOpen, setBadgesOpen] = useState(false)
+  const badges = badgeStates(entries)
   const today = entries.filter((e) => dayKey(e.date) === dayKey(new Date())).sort((a, b) => b.date.localeCompare(a.date))
   const latest = today[0]
   const week = weekStatus(entries)
@@ -110,6 +114,9 @@ export function Today({ entries, settings, onStart, onQuick, onOpenRecord, onCha
             <div className="px-5 pb-5 pt-4">
               <WeekStrip entries={entries} />
               <p className="mt-4 text-[1rem] font-medium">{week.text}</p>
+              <div className="mt-4">
+                <BadgeStrip states={badges} onOpen={() => setBadgesOpen(true)} />
+              </div>
             </div>
           </section>
         </div>
@@ -146,6 +153,12 @@ export function Today({ entries, settings, onStart, onQuick, onOpenRecord, onCha
           )}
         </div>
       </div>
+
+      {badgesOpen && (
+        <Sheet title="Your badges" onClose={() => setBadgesOpen(false)} wide>
+          <BadgeGrid states={badges} />
+        </Sheet>
+      )}
 
       {sheet && latest && (
         <Sheet title="Let someone know" onClose={() => setSheet(false)}>

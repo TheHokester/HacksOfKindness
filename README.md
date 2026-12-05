@@ -14,6 +14,7 @@ npm run dev        # open http://localhost:5173/?demo to load fictional persona 
 **Screens**
 - **Today:** tap a face to start the check-in straight from the home screen, or log a rough day in one tap (that goes straight back to the dashboard). Also shows your rhythm (a plant plus the week strip) and *Near you today*, the SafeTrase integration.
 - **Check-in:** a full-screen, 2-step flow: mood, then optional symptoms, a note and voice typing. Each check-in saves a snapshot of that day's local conditions, on the device only.
+- **Badges** (`src/badges.ts`): 10 garden badges that are earned and never lost, with no streaks. They reward the hard things too (*Honest day* for checking in on a bad day, *Reached out*, *Ready for the doctor*), and are private to the device.
 - **Done:** the plant gains a leaf. It flowers at 4 of 7 days, and Maya's demo check-in triggers it.
 - **My record:** a 4-week mood calendar (dots mark heatwave or poor-air days; tap a day for its details and that day's conditions), the full list of check-ins, and *Prepare a summary* (edit, then review exactly what will be shared, then copy, download or print). Local conditions are left out of the summary unless the user turns them on.
 - **Let someone know (opt-in):** after a check-in, or from the Today card, send a trusted person one of three preset statuses. The user sees the exact message first, and it's sent through the phone's own Messages app or share sheet. It never includes mood details, symptoms or notes.

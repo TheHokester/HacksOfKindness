@@ -43,6 +43,7 @@ export interface Message {
   attachment?: Attachment
   reactions: Record<ReactionKey, number>
   mine?: boolean
+  badge?: string
   moderator?: boolean
   status?: 'held'
   system?: boolean
@@ -51,6 +52,7 @@ export interface Message {
 export interface CommunityState {
   joined: boolean
   alias: string
+  badge?: string // featured badge shown on the profile picture (opt-in)
   color: string
   joinedIds: string[]
   channels: Channel[] // created by this user
@@ -94,23 +96,23 @@ export function seedMessages(): Message[] {
       reactions: r(18, 0, 30),
     },
     {
-      id: 't1', channelId: 'transplant-life', author: 'Kestrel', color: '#a78bfa', at: ago(60 * 26),
+      id: 't1', channelId: 'transplant-life', author: 'Kestrel', badge: 'steady', color: '#a78bfa', at: ago(60 * 26),
       text: 'Made a quick video of what’s in my hospital bag now. Took me three admissions to get this right.',
       attachment: { type: 'video', duration: '0:48', caption: 'Phone charger with a long cable, my own pillowcase, hand sanitiser, a notebook for questions, and snacks I can actually eat.', blurred: true, expires: '30 days' },
       reactions: r(9, 6, 22),
     },
     {
-      id: 't2', channelId: 'transplant-life', author: 'MorningOwl', color: '#4fd18b', at: ago(60 * 3),
+      id: 't2', channelId: 'transplant-life', author: 'MorningOwl', badge: 'ten-leaves', color: '#4fd18b', at: ago(60 * 3),
       text: 'Six months post-transplant today. The slow walks are getting a bit longer. Small wins!',
       reactions: r(24, 3, 0),
     },
     {
-      id: 't3', channelId: 'transplant-life', author: 'TeaAndToast', color: '#ff9a3c', at: ago(95),
+      id: 't3', channelId: 'transplant-life', author: 'TeaAndToast', badge: 'honest-day', color: '#ff9a3c', at: ago(95),
       text: 'Does anyone else find the hot weather knocks them flat? Today’s been rough.',
       reactions: r(7, 11, 0),
     },
     {
-      id: 't4', channelId: 'transplant-life', author: 'BlueWren', color: '#ff7aa8', at: ago(70),
+      id: 't4', channelId: 'transplant-life', author: 'BlueWren', badge: 'reached-out', color: '#ff7aa8', at: ago(70),
       text: 'Same here. On heatwave days I do errands before 9 and keep the afternoon free. Makes a real difference for me.',
       reactions: r(2, 5, 14),
     },
@@ -120,36 +122,36 @@ export function seedMessages(): Message[] {
       reactions: r(),
     },
     {
-      id: 'p1', channelId: 'quiet-places-syd', author: 'BlueWren', color: '#ff7aa8', at: ago(60 * 24 * 2),
+      id: 'p1', channelId: 'quiet-places-syd', author: 'BlueWren', badge: 'reached-out', color: '#ff7aa8', at: ago(60 * 24 * 2),
       text: 'Back courtyard was almost empty at 9. Staff were happy to bring orders outside.',
       attachment: { type: 'place', name: 'Fig & Fern Café', placeType: 'Café', area: 'Glebe', when: 'Weekday morning', tags: ['Quiet', 'Outdoor seating', 'Spaced seating'], delayed: true },
       reactions: r(3, 0, 19),
     },
     {
-      id: 'p2', channelId: 'quiet-places-syd', author: 'Kestrel', color: '#a78bfa', at: ago(60 * 24 * 5),
+      id: 'p2', channelId: 'quiet-places-syd', author: 'Kestrel', badge: 'steady', color: '#a78bfa', at: ago(60 * 24 * 5),
       text: 'Tuesday 11am session had maybe eight people. Sat at the end of a row with lots of room.',
       attachment: { type: 'place', name: 'Lumen Cinema', placeType: 'Cinema', area: 'Inner West', when: 'Weekday morning', tags: ['Quiet', 'Good airflow', 'Accessible toilet'], delayed: true },
       reactions: r(1, 2, 27),
     },
     {
-      id: 'p3', channelId: 'quiet-places-syd', author: 'TeaAndToast', color: '#ff9a3c', at: ago(60 * 24 * 9),
+      id: 'p3', channelId: 'quiet-places-syd', author: 'TeaAndToast', badge: 'honest-day', color: '#ff9a3c', at: ago(60 * 24 * 9),
       text: 'Big shady lawn, plenty of space between groups before 8.',
       attachment: { type: 'place', name: 'Harbour Lawn Reserve', placeType: 'Park', area: 'North Shore', when: 'Weekend morning', tags: ['Quiet', 'Shade'], delayed: true },
       reactions: r(0, 1, 12),
     },
     {
-      id: 'g1', channelId: 'good-days', author: 'MossyStone', color: '#4fd18b', at: ago(60 * 5),
+      id: 'g1', channelId: 'good-days', author: 'MossyStone', badge: 'first-bloom', color: '#4fd18b', at: ago(60 * 5),
       text: 'Sat in the sun with a coffee for twenty minutes. Felt like a person again.',
       attachment: { type: 'checkin', mood: 4, symptoms: [] },
       reactions: r(16, 4, 0),
     },
     {
-      id: 'c1', channelId: 'chemo', author: 'LateBloom', color: '#a78bfa', at: ago(60 * 7),
+      id: 'c1', channelId: 'chemo', author: 'LateBloom', badge: 'thirty', color: '#a78bfa', at: ago(60 * 7),
       text: 'Cycle 4 of 6 done. Bringing my own blanket to the infusion chair has been a game changer.',
       reactions: r(12, 2, 8),
     },
     {
-      id: 'k1', channelId: 'carers', author: 'StillWater', color: '#5ab4ec', at: ago(60 * 30),
+      id: 'k1', channelId: 'carers', author: 'StillWater', badge: 'noticer', color: '#5ab4ec', at: ago(60 * 30),
       text: 'Anyone else keep a “visitors checklist” by the door? Ours: hands washed, no cold symptoms, masks in flu season.',
       reactions: r(3, 9, 15),
     },

@@ -1,5 +1,6 @@
 import { Check, MessageCircle, Share2, UserPlus } from 'lucide-react'
 import { useState } from 'react'
+import { recordEvent } from '../badges'
 import { STATUSES, smsHref, statusMessage, type Person, type StatusKind } from '../store'
 
 interface Props {
@@ -19,12 +20,16 @@ export function ShareStatus({ trusted, initial, onAddPeople }: Props) {
   const [sent, setSent] = useState(false)
   const to = trusted.find((p) => p.id === toId)
   const msg = statusMessage(kind, to?.name)
+  const markSent = () => {
+    setSent(true)
+    recordEvent('share')
+  }
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator
 
   const share = async () => {
     try {
       await navigator.share({ text: msg })
-      setSent(true)
+      markSent()
     } catch {
       /* user cancelled */
     }
@@ -88,7 +93,7 @@ export function ShareStatus({ trusted, initial, onAddPeople }: Props) {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {to?.phone && (
-          <a href={smsHref(to.phone, msg)} onClick={() => setSent(true)} className="btn-primary">
+          <a href={smsHref(to.phone, msg)} onClick={() => markSent()} className="btn-primary">
             <MessageCircle size={20} aria-hidden="true" /> Send as text
           </a>
         )}
@@ -102,7 +107,7 @@ export function ShareStatus({ trusted, initial, onAddPeople }: Props) {
             className="btn-primary"
             onClick={async () => {
               await navigator.clipboard.writeText(msg)
-              setSent(true)
+              markSent()
             }}
           >
             Copy message

@@ -4,6 +4,8 @@ import { ShareStatus } from '../components/ShareStatus'
 import { KINDS, KIND_ORDER } from '../data/feed'
 import { moodLabel, type Entry, type Person } from '../store'
 import { Face, Garden, LevelBadge, weekStatus } from '../components/ui'
+import { Medal, TIER_COLOR } from '../components/Badges'
+import { newlyEarned } from '../badges'
 
 interface Props {
   entry: Entry
@@ -16,6 +18,7 @@ interface Props {
 
 export function Done({ entry, entries, trusted, onHome, onRecord, onAddPeople }: Props) {
   const [sharing, setSharing] = useState(false)
+  const [fresh] = useState(() => newlyEarned(entries, entry))
   const week = weekStatus(entries)
   const hard = entry.mood === null || entry.mood <= 2
   const title = entry.mood === null ? 'Logged. Go gently today.' : hard ? 'Thanks for checking in on a hard day.' : 'Checked in. Nice one.'
@@ -36,6 +39,25 @@ export function Done({ entry, entries, trusted, onHome, onRecord, onAddPeople }:
       <p className="mt-2 text-[1.0625rem] text-accent">
         {justBloomed ? 'That’s 4 days this week. Your plant just flowered.' : `A new leaf for your plant. ${week.text}`}
       </p>
+
+      {fresh.length > 0 && (
+        <section className="mt-6 w-full space-y-2" aria-label="New badges">
+          {fresh.map((b, i) => (
+            <div
+              key={b.badge.id}
+              className="animate-rise flex items-center gap-4 rounded-2xl border p-4 text-left"
+              style={{ animationDelay: `${400 + i * 250}ms`, borderColor: `color-mix(in srgb, ${TIER_COLOR[b.badge.tier]} 55%, transparent)`, background: `color-mix(in srgb, ${TIER_COLOR[b.badge.tier]} 10%, var(--app-surface))` }}
+            >
+              <Medal b={b} size={60} animate />
+              <div className="min-w-0">
+                <p className="text-[0.8125rem] font-bold uppercase tracking-[0.08em]" style={{ color: TIER_COLOR[b.badge.tier] }}>New badge</p>
+                <p className="text-[1.15rem] font-bold">{b.badge.name}</p>
+                <p className="text-[0.9375rem] text-muted">{b.badge.desc}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="panel mt-7 w-full p-5 text-left" aria-label="What you saved">
         <div className="flex items-center gap-4">

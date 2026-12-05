@@ -4,6 +4,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Sheet } from '../components/Sheet'
+import { Medal } from '../components/Badges'
+import { BADGES, badgeStates } from '../badges'
 import type { Entry } from '../store'
 import {
   ALIAS_IDEAS, AVATAR_COLORS, DEFAULT_JOINED, REACTIONS, SEED_CHANNELS, loadCommunity, newMsgId, relTime, saveCommunity, seedMessages,
@@ -31,6 +33,7 @@ export function Community({ entries, regionId }: { entries: Entry[]; regionId: s
   const [sel, setSel] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     saveCommunity(st)
@@ -57,11 +60,13 @@ export function Community({ entries, regionId }: { entries: Entry[]; regionId: s
         <div className="px-4 pb-2 pt-5 sm:px-5">
           <h1 className="text-[1.9rem] font-bold leading-tight tracking-[-0.02em]">Community</h1>
           <div className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
-            <Avatar name={st.alias} color={st.color} size={38} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{st.alias}</p>
-              <p className="text-[0.8125rem] text-muted">Your pseudonym</p>
-            </div>
+            <button onClick={() => setPicking(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left" aria-label="Choose a badge for your picture">
+              <Avatar name={st.alias} color={st.color} size={42} badge={st.badge} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{st.alias}</span>
+                <span className="block truncate text-[0.8125rem] text-accent">{st.badge ? 'Change badge' : 'Add a badge to your picture'}</span>
+              </span>
+            </button>
             <button onClick={() => setLeaving(true)} className="grid size-11 place-items-center rounded-full text-faint hover:bg-surface-2 hover:text-text" aria-label="Leave community">
               <LogOut size={19} />
             </button>
@@ -146,6 +151,21 @@ export function Community({ entries, regionId }: { entries: Entry[]; regionId: s
               }))
               setCreating(false)
               setSel(c.id)
+            }}
+          />
+        </Sheet>
+      )}
+
+      {picking && (
+        <Sheet title="Badge on your picture" onClose={() => setPicking(false)}>
+          <BadgePicker
+            entries={entries}
+            alias={st.alias}
+            color={st.color}
+            value={st.badge}
+            onPick={(id) => {
+              setSt((s) => ({ ...s, badge: id }))
+              setPicking(false)
             }}
           />
         </Sheet>
@@ -379,10 +399,11 @@ function ChannelView({ channel, st, setSt, seeds, entries, regionId, onBack, onL
               )
             return (
               <li key={m.id} className={`flex gap-3 rounded-2xl px-2 py-3 ${m.status ? 'opacity-70' : ''}`}>
-                <Avatar name={m.author} color={m.color} />
+                <Avatar name={m.author} color={m.color} badge={m.mine ? st.badge : m.badge} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-bold">{m.author}</span>
+                    {(m.mine ? st.badge : m.badge) && <span className="sr-only">, badge: {BADGES.find((b) => b.id === (m.mine ? st.badge : m.badge))?.name}</span>}
                     {m.moderator && <span className="rounded bg-accent/15 px-1.5 text-[0.75rem] font-bold text-accent">MOD</span>}
                     {m.mine && <span className="text-[0.8125rem] text-muted">(you)</span>}
                     <span className="text-[0.8125rem] text-faint">{timeLabel}</span>
@@ -565,5 +586,47 @@ function ModerationSheet({ r, onClose, onPostAnyway, onSendToMod }: { r: ModResu
         <Sparkles size={13} aria-hidden="true" /> Checked on your device. Nothing was sent.
       </p>
     </Sheet>
+  )
+}
+
+function BadgePicker({ entries, alias, color, value, onPick }: { entries: Entry[]; alias: string; color: string; value?: string; onPick: (id?: string) => void }) {
+  const earned = badgeStates(entries).filter((b) => b.earned)
+  const [sel, setSel] = useState<string | undefined>(value && earned.some((b) => b.badge.id === value) ? value : undefined)
+  return (
+    <div>
+      <div className="flex items-center gap-4 rounded-2xl bg-surface-2 p-4">
+        <Avatar name={alias} color={color} size={64} badge={sel} />
+        <div className="min-w-0">
+          <p className="text-lg font-bold">{alias}</p>
+          <p className="text-[0.9375rem] text-muted">{sel ? BADGES.find((b) => b.id === sel)?.name : 'No badge shown'}</p>
+        </div>
+      </div>
+      <p className="mt-4 text-muted">Optional. Others in the community will see it next to your posts. Your check-ins stay private either way.</p>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Badge to show">
+        <button
+          role="radio"
+          aria-checked={!sel}
+          onClick={() => setSel(undefined)}
+          className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border p-3 ${!sel ? 'border-accent bg-accent/10' : 'border-line bg-surface-2'}`}
+        >
+          <span className="grid size-11 place-items-center rounded-full border-2 border-dashed border-line text-faint" aria-hidden="true"><X size={18} /></span>
+          <span className="font-semibold">None</span>
+        </button>
+        {earned.map((b) => (
+          <button
+            key={b.badge.id}
+            role="radio"
+            aria-checked={sel === b.badge.id}
+            onClick={() => setSel(b.badge.id)}
+            className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border p-3 text-center ${sel === b.badge.id ? 'border-accent bg-accent/10' : 'border-line bg-surface-2'}`}
+          >
+            <Medal b={b} size={44} />
+            <span className="text-[0.9375rem] font-semibold leading-tight">{b.badge.name}</span>
+          </button>
+        ))}
+      </div>
+      {earned.length === 0 && <p className="mt-3 text-muted">Check in to earn your first badge.</p>}
+      <button className="btn-primary mt-5 w-full" onClick={() => onPick(sel)}>Save</button>
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 import { ArrowLeft, Check, Copy, Download, FileText, Lock, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { recordEvent } from '../badges'
 import { KINDS, KIND_ORDER, LEVELS, conditionsFor, regionById, type Conditions, type Kind } from '../data/feed'
 import { buildSummary, byDay, dayKey, fmtDate, fmtTime, moodLabel, type Entry, type Settings } from '../store'
 import { Face, LevelBadge, LevelPill, SectionTitle } from '../components/ui'
@@ -362,7 +363,10 @@ function Summary({ entries, settings, onBack }: { entries: Entry[]; settings: Se
             rows={18}
             className="mt-2.5 w-full rounded-2xl border border-line bg-surface p-4 font-mono text-[0.9375rem] leading-relaxed text-text outline-none focus:border-accent"
           />
-          <button className="btn-primary mt-5 w-full" onClick={() => setStage('review')}>
+          <button className="btn-primary mt-5 w-full" onClick={() => {
+            recordEvent('summary')
+            setStage('review')
+          }}>
             Review before sharing
           </button>
         </div>
