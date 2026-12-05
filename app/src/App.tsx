@@ -1,4 +1,4 @@
-import { BookOpen, CloudRain, House, Plus, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BookOpen, CloudRain, House, MessagesSquare, Plus, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { conditionsFor } from './data/feed'
 import {
@@ -11,12 +11,14 @@ import { CheckIn } from './screens/CheckIn'
 import { Done } from './screens/Done'
 import { Record } from './screens/Record'
 import { Settings } from './screens/Settings'
+import { Community } from './screens/Community'
 
-type Tab = 'today' | 'record' | 'settings'
+type Tab = 'today' | 'community' | 'record' | 'settings'
 type Flow = null | { kind: 'checkin'; mood?: Mood } | { kind: 'done'; entry: Entry }
 
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
+  { id: 'community', label: 'Community', icon: MessagesSquare },
   { id: 'record', label: 'My record', icon: BookOpen },
   { id: 'settings', label: 'Privacy', icon: ShieldCheck },
 ]
@@ -137,7 +139,7 @@ export default function App() {
         </header>
         <div className="hidden justify-end px-10 pt-6 md:flex lg:hidden"><PrototypeBadge /></div>
 
-        <main ref={scroller} className="flex-1 overflow-y-auto pb-28 md:pb-0">
+        <main ref={scroller} className={`relative flex-1 overflow-y-auto pb-28 md:pb-0 ${tab === 'community' ? 'md:overflow-hidden' : ''}`}>
           {tab === 'today' && (
             <Today
               entries={entries}
@@ -152,6 +154,7 @@ export default function App() {
               }}
             />
           )}
+          {tab === 'community' && <Community entries={entries} regionId={settings.region} />}
           {tab === 'record' && <Record entries={entries} settings={settings} onDelete={(id) => setEntries((cur) => cur.filter((e) => e.id !== id))} />}
           {tab === 'settings' && (
             <Settings
@@ -185,8 +188,8 @@ export default function App() {
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           aria-label="Main"
         >
-          <ul className="mx-auto grid max-w-lg grid-cols-4 items-end px-2">
-            {TABS.slice(0, 1).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
+          <ul className="mx-auto grid max-w-lg grid-cols-5 items-end px-2">
+            {TABS.slice(0, 2).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
             <li className="col-span-1 flex justify-center">
               <button
                 onClick={() => setFlow({ kind: 'checkin' })}
@@ -198,7 +201,7 @@ export default function App() {
                 Check in
               </button>
             </li>
-            {TABS.slice(1).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
+            {TABS.slice(2).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
           </ul>
         </nav>
       </div>

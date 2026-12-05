@@ -31,10 +31,14 @@ export const Settings = forwardRef<HTMLElement, Props>(function Settings({ setti
           <Arrow label="Only a summary you chose to share" dashed />
           <Node icon={<Stethoscope size={22} />} title="Your doctor" body="Sees what you copy, print or hand over" />
         </div>
-        <div className="grid gap-3 border-t border-line p-5 sm:grid-cols-2">
+        <div className="grid gap-3 border-t border-line p-5 sm:grid-cols-3">
           <p className="flex items-start gap-3">
             <Ban size={20} className="mt-0.5 shrink-0 text-danger" aria-hidden="true" />
             <span><strong>Never uploaded:</strong> <span className="text-muted">your mood, symptoms or notes. There’s no account and no server copy.</span></span>
+          </p>
+          <p className="flex items-start gap-3">
+            <Users size={20} className="mt-0.5 shrink-0 text-faint" aria-hidden="true" />
+            <span><strong>Community (optional):</strong> <span className="text-muted">only what you post, under a pseudonym. Each post is checked on your device first.</span></span>
           </p>
           <p className="flex items-start gap-3">
             <Users size={20} className="mt-0.5 shrink-0 text-faint" aria-hidden="true" />
