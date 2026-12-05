@@ -1,50 +1,147 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
-/* SafeTrase-inspired palette: deep navy hero, sky-blue accents, pale mist sections */
-@theme {
-  --color-ink: #0a1628;
-  --color-ink-2: #13233d;
-  --color-ink-line: #24385a;
-  --color-sky: #5ab4ec;
-  --color-sky-soft: #8fcdf3;
-  --color-sky-deep: #1d659a; /* accent text on light backgrounds (AA contrast) */
-  --color-mist: #eef4fa;
-  --color-mist-2: #dde9f5;
-  --color-leaf: #2f8f5b;
-  --color-bloom: #e2574c;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/*
+  SafeTrase Wellbeing — design tokens
+  Default appearance follows the SafeTrase product: deep navy surfaces, sky-blue
+  accent, the five-step risk palette. A light appearance is offered for people
+  who find dark screens hard to read (Settings → Appearance).
+*/
+
+:root {
+  --app-bg: #070f1d;
+  --app-surface: #0d1829;
+  --app-surface-2: #13213a;
+  --app-raised: #182944;
+  --app-line: #1f304d;
+  --app-text: #f3f7fc;
+  --app-muted: #a3b3cb;
+  --app-faint: #6f819d;
+  --app-accent: #5ab4ec;
+  --app-accent-strong: #8fd0f7;
+  --app-on-accent: #04101f;
+  --app-glow: rgba(90, 180, 236, 0.35);
+  --app-danger: #ff6b5e;
+
+  /* risk levels (SafeTrase scale) */
+  --lv5: #a78bfa; /* very high */
+  --lv4: #ff5b4f; /* high */
+  --lv3: #ff9a3c; /* moderate */
+  --lv2: #f5c84b; /* low */
+  --lv1: #4fd18b; /* very low */
+  color-scheme: dark;
 }
 
-html { font-size: 100%; }
+:root[data-appearance="light"] {
+  --app-bg: #eef3f9;
+  --app-surface: #ffffff;
+  --app-surface-2: #f3f7fb;
+  --app-raised: #e6eef7;
+  --app-line: #d3deea;
+  --app-text: #0a1628;
+  --app-muted: #44546b;
+  --app-faint: #66768c;
+  --app-accent: #1767a8;
+  --app-accent-strong: #0e5590;
+  --app-on-accent: #ffffff;
+  --app-glow: rgba(23, 103, 168, 0.22);
+  --app-danger: #c23a2e;
+  --lv5: #6d3fd6;
+  --lv4: #c8291f;
+  --lv3: #b35400;
+  --lv2: #8a6a00;
+  --lv1: #1d7f4a;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-raised: var(--app-raised);
+  --color-line: var(--app-line);
+  --color-text: var(--app-text);
+  --color-muted: var(--app-muted);
+  --color-faint: var(--app-faint);
+  --color-accent: var(--app-accent);
+  --color-accent-strong: var(--app-accent-strong);
+  --color-on-accent: var(--app-on-accent);
+  --color-danger: var(--app-danger);
+  --color-lv1: var(--lv1);
+  --color-lv2: var(--lv2);
+  --color-lv3: var(--lv3);
+  --color-lv4: var(--lv4);
+  --color-lv5: var(--lv5);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
 html[data-text="large"] { font-size: 112.5%; }
 html[data-text="larger"] { font-size: 125%; }
 
+html, body, #root { height: 100%; }
 body {
-  @apply bg-mist text-ink antialiased;
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
 }
+* { min-width: 0; }
 
-:focus-visible {
-  outline: 3px solid var(--color-sky);
-  outline-offset: 3px;
-  border-radius: 0.75rem;
+[tabindex="-1"]:focus { outline: none; }
+:focus-visible:not([tabindex="-1"]) {
+  outline: 3px solid var(--app-accent);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
-
-.headline { @apply font-extrabold tracking-tight leading-[1.05]; }
-.eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em]; }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-6 min-h-14 text-lg font-semibold transition
-    active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding-inline: 1.5rem;
+  border-radius: 1rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms;
+  user-select: none;
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.4; pointer-events: none; }
 }
-.btn-primary { @apply btn bg-sky text-ink shadow-[0_8px_24px_-8px_rgba(90,180,236,0.7)] hover:bg-sky-soft; }
-.btn-ghost-dark { @apply btn border border-white/25 text-white hover:bg-white/10; }
-.btn-ghost { @apply btn border-2 border-ink/15 text-ink bg-white hover:border-sky-deep; }
+@utility btn-primary {
+  @apply btn bg-accent text-on-accent hover:bg-accent-strong;
+  box-shadow: 0 10px 30px -12px var(--app-glow);
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-surface-2 text-text hover:border-accent;
+}
+@utility btn-quiet {
+  @apply btn min-h-12 px-3 text-base font-semibold text-muted hover:text-text;
+}
+@utility panel {
+  @apply rounded-[1.25rem] border border-line bg-surface;
+}
+@utility label-caps {
+  @apply text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-muted;
+}
 
-.card { @apply rounded-3xl bg-white p-6 shadow-[0_1px_0_rgba(10,22,40,0.04),0_12px_32px_-16px_rgba(10,22,40,0.25)]; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
+.animate-rise { animation: rise 380ms cubic-bezier(.2,.8,.2,1) both; }
+.animate-grow { animation: grow 700ms cubic-bezier(.2,.9,.25,1.3) both; }
+.animate-pulse-ring { animation: pulse-ring 2.4s ease-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@keyframes grow { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.animate-grow { animation: grow 600ms cubic-bezier(.2,.8,.2,1.2) both; transform-origin: bottom center; }
+@media print {
+  :root { --app-bg: #fff; --app-surface: #fff; --app-text: #000; --app-line: #ccc; }
+}

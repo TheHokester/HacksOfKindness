@@ -1,230 +1,197 @@
-import { useEffect, useState } from 'react'
+import { BookOpen, House, Plus, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { conditionsFor } from './data/feed'
 import {
-  MOODS, WEEKLY_GOAL, dayKey, daysThisWeek, demoEntries, fmtDate, loadEntries, loadSettings, newId,
-  saveEntries, saveSettings, type Entry, type Mood, type Settings,
+  demoEntries, loadEntries, loadSettings, newId, saveEntries, saveSettings,
+  type Entry, type Mood, type Settings as SettingsT,
 } from './store'
-import { Garden, LockNote, Logo, Pill, WeekStrip, weekMessage } from './components/bits'
-import { CheckIn } from './components/CheckIn'
-import { Record } from './components/Record'
-import { Privacy } from './components/Privacy'
+import { Logo, PrototypeBadge } from './components/ui'
+import { Today } from './screens/Today'
+import { CheckIn } from './screens/CheckIn'
+import { Done } from './screens/Done'
+import { Record } from './screens/Record'
+import { Settings } from './screens/Settings'
 
-type View = 'home' | 'checkin' | 'done' | 'record' | 'privacy'
+type Tab = 'today' | 'record' | 'settings'
+type Flow = null | { kind: 'checkin'; mood?: Mood } | { kind: 'done'; entry: Entry }
+
+const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
+  { id: 'today', label: 'Today', icon: House },
+  { id: 'record', label: 'My record', icon: BookOpen },
+  { id: 'settings', label: 'Privacy', icon: ShieldCheck },
+]
 
 export default function App() {
   // Visiting with ?demo loads the fictional persona "Maya" (handy for presenting).
   const demo = new URLSearchParams(location.search).has('demo')
-  const [entries, setEntries] = useState<Entry[]>(() => (demo ? demoEntries() : loadEntries()))
-  const [settings, setSettings] = useState<Settings>(() => (demo ? { ...loadSettings(), name: 'Maya' } : loadSettings()))
+  const [settings, setSettings] = useState<SettingsT>(() => (demo ? { ...loadSettings(), name: 'Maya', region: 'syd' } : loadSettings()))
+  const [entries, setEntries] = useState<Entry[]>(() => (demo ? demoEntries('syd') : loadEntries()))
+  const [tab, setTab] = useState<Tab>('today')
+  const [flow, setFlow] = useState<Flow>(null)
+  const scroller = useRef<HTMLElement>(null)
+  const areaRef = useRef<HTMLElement>(null)
+  const [focusArea, setFocusArea] = useState(false)
+
   useEffect(() => {
     if (demo) history.replaceState(null, '', location.pathname)
   }, [demo])
-  const [view, setView] = useState<View>('home')
-  const [last, setLast] = useState<Entry | null>(null)
-
   useEffect(() => {
     saveEntries(entries)
   }, [entries])
   useEffect(() => {
     saveSettings(settings)
-    document.documentElement.dataset.text = settings.textSize
+    const root = document.documentElement
+    root.dataset.text = settings.textSize
+    root.dataset.appearance = settings.appearance
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.appearance === 'light' ? '#eef3f9' : '#070f1d')
   }, [settings])
   useEffect(() => {
+    scroller.current?.scrollTo(0, 0)
     window.scrollTo(0, 0)
-  }, [view])
+  }, [tab, flow])
+  useEffect(() => {
+    if (tab === 'settings' && focusArea) {
+      areaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      setFocusArea(false)
+    }
+  }, [tab, focusArea])
 
   const save = (mood: Mood | null, symptoms: string[], note: string) => {
-    const e: Entry = { id: newId(), date: new Date().toISOString(), mood, symptoms, note }
+    const now = new Date()
+    const e: Entry = { id: newId(), date: now.toISOString(), mood, symptoms, note, conditions: conditionsFor(settings.region, now) }
     setEntries((cur) => [...cur, e])
-    setLast(e)
-    setView('done')
+    setFlow({ kind: 'done', entry: e })
+  }
+  const go = (t: Tab) => {
+    setFlow(null)
+    setTab(t)
   }
 
-  const nav: { id: View; label: string }[] = [
-    { id: 'home', label: 'Today' },
-    { id: 'record', label: 'My record' },
-    { id: 'privacy', label: 'Privacy' },
-  ]
+  // Full-screen flows hide the navigation, like a native modal.
+  if (flow?.kind === 'checkin')
+    return <CheckIn initialMood={flow.mood} regionId={settings.region} onSave={save} onCancel={() => setFlow(null)} />
+  if (flow?.kind === 'done')
+    return (
+      <div className="h-full overflow-y-auto" style={{ background: 'radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 70%), var(--app-bg)' }}>
+        <Done entry={flow.entry} entries={entries} onHome={() => go('today')} onRecord={() => go('record')} />
+      </div>
+    )
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-ink-line bg-ink/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-xl items-center justify-between px-5 py-3">
-          <button onClick={() => setView('home')} aria-label="SafeTrase Wellbeing, home" className="rounded-lg">
-            <Logo />
+    <div className="flex h-full">
+      {/* tablet / desktop rail */}
+      <nav className="hidden w-20 shrink-0 flex-col border-r border-line bg-surface md:flex lg:w-64 print:hidden" aria-label="Main">
+        <div className="flex h-20 items-center justify-center px-5 lg:justify-start">
+          <span className="lg:hidden"><Logo compact /></span>
+          <span className="hidden lg:block"><Logo /></span>
+        </div>
+        <div className="px-3 pb-4 lg:px-4">
+          <button className="btn-primary w-full px-0 lg:px-5" onClick={() => setFlow({ kind: 'checkin' })} aria-label="New check-in">
+            <Plus size={22} aria-hidden="true" />
+            <span className="hidden lg:inline">Check in</span>
           </button>
         </div>
-        {view !== 'checkin' && (
-          <nav className="mx-auto max-w-xl px-3 pb-2" aria-label="Main">
-            <ul className="grid grid-cols-3 gap-1">
-              {nav.map((n) => {
-                const active = view === n.id || (n.id === 'home' && view === 'done')
-                return (
-                  <li key={n.id}>
-                    <button
-                      onClick={() => setView(n.id)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`min-h-12 w-full rounded-xl text-base font-semibold transition ${
-                        active ? 'bg-white/10 text-sky' : 'text-white/75 hover:text-white'
-                      }`}
-                    >
-                      {n.label}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-        )}
-      </header>
+        <ul className="flex-1 space-y-1 px-3 lg:px-4">
+          {TABS.map((t) => {
+            const active = tab === t.id
+            return (
+              <li key={t.id}>
+                <button
+                  onClick={() => go(t.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-13 w-full items-center justify-center gap-3 rounded-xl px-3 text-[1rem] font-semibold transition lg:justify-start ${
+                    active ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-surface-2 hover:text-text'
+                  }`}
+                >
+                  <t.icon size={22} aria-hidden="true" />
+                  <span className="sr-only lg:not-sr-only">{t.label}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="hidden p-4 lg:block">
+          <PrototypeBadge className="w-full justify-center" />
+        </div>
+      </nav>
 
-      <main className="flex-1">
-        {view === 'home' && <Home entries={entries} name={settings.name} go={setView} onQuick={() => save(null, [], '')} />}
-        {view === 'checkin' && <CheckIn onSave={save} onCancel={() => setView('home')} />}
-        {view === 'done' && last && <Done entry={last} entries={entries} go={setView} />}
-        {view === 'record' && (
-          <Record entries={entries} name={settings.name} onDelete={(id) => setEntries((cur) => cur.filter((e) => e.id !== id))} />
-        )}
-        {view === 'privacy' && (
-          <Privacy
-            settings={settings}
-            onSettings={setSettings}
-            count={entries.length}
-            onLoadDemo={() => {
-              setEntries(demoEntries())
-              setSettings((s) => ({ ...s, name: 'Maya' }))
-              setView('home')
-            }}
-            onClear={() => setEntries([])}
-          />
-        )}
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* phone top bar */}
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md md:hidden print:hidden" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.75rem)' }}>
+          <Logo />
+          <span className="rounded-md border border-accent/50 px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-accent">Prototype</span>
+        </header>
+        <div className="hidden justify-end px-10 pt-6 md:flex lg:hidden"><PrototypeBadge /></div>
 
-      <footer className="border-t border-ink/10 bg-white px-5 py-5 text-center text-base text-ink/70 print:hidden">
-        Not for emergencies. If you feel very unwell, call <strong className="text-ink">000</strong> or contact your care team.
-      </footer>
+        <main ref={scroller} className="flex-1 overflow-y-auto pb-28 md:pb-0">
+          {tab === 'today' && (
+            <Today
+              entries={entries}
+              settings={settings}
+              onStart={(mood) => setFlow({ kind: 'checkin', mood })}
+              onQuick={() => save(null, [], '')}
+              onOpenRecord={() => go('record')}
+              onChangeArea={() => {
+                setTab('settings')
+                setFocusArea(true)
+              }}
+            />
+          )}
+          {tab === 'record' && <Record entries={entries} settings={settings} onDelete={(id) => setEntries((cur) => cur.filter((e) => e.id !== id))} />}
+          {tab === 'settings' && (
+            <Settings
+              ref={areaRef}
+              settings={settings}
+              onSettings={setSettings}
+              count={entries.length}
+              onLoadDemo={() => {
+                setEntries(demoEntries(settings.region))
+                setSettings((s) => ({ ...s, name: 'Maya' }))
+                go('today')
+              }}
+              onClear={() => setEntries([])}
+            />
+          )}
+        </main>
+
+        {/* phone tab bar */}
+        <nav
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur-md md:hidden print:hidden"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          aria-label="Main"
+        >
+          <ul className="mx-auto grid max-w-lg grid-cols-4 items-end px-2">
+            {TABS.slice(0, 1).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
+            <li className="col-span-1 flex justify-center">
+              <button
+                onClick={() => setFlow({ kind: 'checkin' })}
+                className="-mt-5 mb-1.5 flex flex-col items-center gap-1 text-[0.75rem] font-semibold text-accent"
+              >
+                <span className="grid size-14 place-items-center rounded-full bg-accent text-on-accent shadow-[0_8px_24px_-6px_var(--app-glow)] ring-4 ring-bg">
+                  <Plus size={28} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                Check in
+              </button>
+            </li>
+            {TABS.slice(1).map((t) => <TabButton key={t.id} t={t} active={tab === t.id} onClick={() => go(t.id)} />)}
+          </ul>
+        </nav>
+      </div>
     </div>
   )
 }
 
-function Home({ entries, name, go, onQuick }: { entries: Entry[]; name: string; go: (v: View) => void; onQuick: () => void }) {
-  const todays = entries.filter((e) => dayKey(e.date) === dayKey(new Date()))
-  const doneToday = todays.length > 0
-  const week = weekMessage(entries)
-  const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
-  const hour = new Date().getHours()
-  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
-
+function TabButton({ t, active, onClick }: { t: (typeof TABS)[number]; active: boolean; onClick: () => void }) {
   return (
-    <>
-      <section className="bg-ink bg-[radial-gradient(ellipse_at_top_right,rgba(90,180,236,0.18),transparent_60%)] text-white">
-        <div className="mx-auto max-w-xl px-5 pb-12 pt-10">
-          <Pill>Your daily check-in</Pill>
-          <h1 className="headline mt-5 text-5xl">
-            {greet}{name ? `, ${name}` : ''}.
-            <br />
-            <span className="text-sky">{doneToday ? 'You’re checked in.' : 'How are you?'}</span>
-          </h1>
-          <p className="mt-5 text-xl text-white/80">
-            {doneToday
-              ? 'Thanks for checking in today. Come back whenever you like.'
-              : 'It takes about 30 seconds. Only you can see it.'}
-          </p>
-          <div className="mt-8 grid gap-3">
-            <button className="btn-primary" onClick={() => go('checkin')}>
-              {doneToday ? 'Add another check-in' : 'Check in now →'}
-            </button>
-            {!doneToday && (
-              <button className="btn-ghost-dark" onClick={onQuick}>
-                Not today. Just log a rough day.
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-xl space-y-5 px-5 py-8">
-        <section className="card" aria-labelledby="garden-h">
-          <div className="flex items-center gap-4">
-            <Garden total={entries.length} bloom={daysThisWeek(entries) >= WEEKLY_GOAL} size={110} />
-            <div>
-              <h2 id="garden-h" className="text-2xl font-bold">Your garden</h2>
-              <p className="mt-1 text-lg text-ink/80">
-                {entries.length === 0 ? 'Check in to plant your first leaf.' : `${entries.length} leaves so far. It never shrinks, even if you miss a day.`}
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 border-t border-ink/10 pt-5">
-            <WeekStrip entries={entries} />
-            <p className="mt-4 text-lg font-medium">{week.text}</p>
-          </div>
-        </section>
-
-        {recent.length > 0 && (
-          <section className="card" aria-labelledby="recent-h">
-            <h2 id="recent-h" className="text-2xl font-bold">Recently</h2>
-            <ul className="mt-3 divide-y divide-ink/10">
-              {recent.map((e) => {
-                const m = MOODS.find((x) => x.value === e.mood)
-                return (
-                  <li key={e.id} className="flex items-center gap-4 py-3">
-                    <span className="text-3xl" aria-hidden="true">{m ? m.face : '🌧️'}</span>
-                    <div>
-                      <p className="text-lg font-semibold">{m ? m.label : 'Rough day'}</p>
-                      <p className="text-base text-ink/65">
-                        {fmtDate(e.date)}{e.symptoms.length ? ` · ${e.symptoms.join(', ')}` : ''}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-            <button className="btn-ghost mt-4 w-full" onClick={() => go('record')}>See my record</button>
-          </section>
-        )}
-
-        <LockNote>Everything you log stays on this device. You choose if and when to share a summary.</LockNote>
-      </div>
-    </>
-  )
-}
-
-function Done({ entry, entries, go }: { entry: Entry; entries: Entry[]; go: (v: View) => void }) {
-  const m = MOODS.find((x) => x.value === entry.mood)
-  const week = weekMessage(entries)
-  const bloom = week.n >= WEEKLY_GOAL
-  const rough = entry.mood !== null && entry.mood <= 2
-  const message = entry.mood === null ? 'Logged. Be gentle with yourself today.' : rough ? 'Thanks for checking in on a hard day.' : 'Checked in. Nice one.'
-
-  return (
-    <section className="min-h-[calc(100dvh-8rem)] bg-ink text-white">
-      <div className="mx-auto flex max-w-xl flex-col items-center px-5 pb-12 pt-10 text-center">
-        <div className="rounded-full bg-white/5 p-6">
-          <Garden total={entries.length} bloom={bloom} growLast size={170} />
-        </div>
-        <h1 className="headline mt-6 text-4xl" tabIndex={-1} ref={(el) => {
-            el?.focus()
-          }}>
-          {message}
-        </h1>
-        <p className="mt-3 text-xl text-sky-soft">A new leaf for your garden. {week.text}</p>
-
-        <div className="mt-8 w-full rounded-2xl border border-ink-line bg-ink-2 p-5 text-left">
-          <p className="eyebrow text-sky-soft">What you saved</p>
-          <p className="mt-2 text-xl font-semibold">
-            {m ? `${m.face} ${m.label}` : '🌧️ Rough day, no details'}
-          </p>
-          {entry.symptoms.length > 0 && <p className="mt-1 text-lg text-white/80">{entry.symptoms.join(', ')}</p>}
-          {entry.note && <p className="mt-1 text-lg text-white/80">“{entry.note}”</p>}
-          <p className="mt-4 flex gap-2 text-base text-white/70">
-            <span aria-hidden="true">🔒</span> Private. Saved only on this device.
-          </p>
-        </div>
-
-        <div className="mt-8 grid w-full gap-3">
-          <button className="btn-primary" onClick={() => go('home')}>Done</button>
-          <button className="btn-ghost-dark" onClick={() => go('record')}>See my record</button>
-        </div>
-      </div>
-    </section>
+    <li>
+      <button
+        onClick={onClick}
+        aria-current={active ? 'page' : undefined}
+        className={`flex min-h-16 w-full flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${active ? 'text-accent' : 'text-muted'}`}
+      >
+        <t.icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+        {t.label}
+      </button>
+    </li>
   )
 }
