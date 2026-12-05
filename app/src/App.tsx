@@ -1,8 +1,8 @@
-import { BookOpen, House, Plus, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BookOpen, CloudRain, House, Plus, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { conditionsFor } from './data/feed'
 import {
-  demoEntries, loadEntries, loadSettings, newId, saveEntries, saveSettings,
+  DEMO_TRUSTED, demoEntries, loadEntries, loadSettings, newId, saveEntries, saveSettings,
   type Entry, type Mood, type Settings as SettingsT,
 } from './store'
 import { Logo, PrototypeBadge } from './components/ui'
@@ -24,13 +24,20 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
 export default function App() {
   // Visiting with ?demo loads the fictional persona "Maya" (handy for presenting).
   const demo = new URLSearchParams(location.search).has('demo')
-  const [settings, setSettings] = useState<SettingsT>(() => (demo ? { ...loadSettings(), name: 'Maya', region: 'syd' } : loadSettings()))
+  const [settings, setSettings] = useState<SettingsT>(() => (demo ? { ...loadSettings(), name: 'Maya', region: 'syd', trusted: DEMO_TRUSTED } : loadSettings()))
   const [entries, setEntries] = useState<Entry[]>(() => (demo ? demoEntries('syd') : loadEntries()))
   const [tab, setTab] = useState<Tab>('today')
   const [flow, setFlow] = useState<Flow>(null)
   const scroller = useRef<HTMLElement>(null)
   const areaRef = useRef<HTMLElement>(null)
   const [focusArea, setFocusArea] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
 
   useEffect(() => {
     if (demo) history.replaceState(null, '', location.pathname)
@@ -60,7 +67,14 @@ export default function App() {
     const now = new Date()
     const e: Entry = { id: newId(), date: now.toISOString(), mood, symptoms, note, conditions: conditionsFor(settings.region, now) }
     setEntries((cur) => [...cur, e])
-    setFlow({ kind: 'done', entry: e })
+    if (mood === null) {
+      // A rough day shouldn't ask for anything more: straight back home, gently confirmed.
+      setFlow(null)
+      setTab('today')
+      setToast('Logged. Go gently today.')
+    } else {
+      setFlow({ kind: 'done', entry: e })
+    }
   }
   const go = (t: Tab) => {
     setFlow(null)
@@ -73,7 +87,7 @@ export default function App() {
   if (flow?.kind === 'done')
     return (
       <div className="h-full overflow-y-auto" style={{ background: 'radial-gradient(80% 50% at 50% 0%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 70%), var(--app-bg)' }}>
-        <Done entry={flow.entry} entries={entries} onHome={() => go('today')} onRecord={() => go('record')} />
+        <Done entry={flow.entry} entries={entries} trusted={settings.trusted} onHome={() => go('today')} onRecord={() => go('record')} onAddPeople={() => go('settings')} />
       </div>
     )
 
@@ -131,6 +145,7 @@ export default function App() {
               onStart={(mood) => setFlow({ kind: 'checkin', mood })}
               onQuick={() => save(null, [], '')}
               onOpenRecord={() => go('record')}
+              onAddPeople={() => go('settings')}
               onChangeArea={() => {
                 setTab('settings')
                 setFocusArea(true)
@@ -146,13 +161,23 @@ export default function App() {
               count={entries.length}
               onLoadDemo={() => {
                 setEntries(demoEntries(settings.region))
-                setSettings((s) => ({ ...s, name: 'Maya' }))
+                setSettings((s) => ({ ...s, name: 'Maya', trusted: s.trusted.length ? s.trusted : DEMO_TRUSTED }))
                 go('today')
               }}
               onClear={() => setEntries([])}
             />
           )}
         </main>
+
+        {toast && (
+          <div
+            role="status"
+            className="animate-rise fixed inset-x-4 bottom-28 z-30 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-line bg-raised px-5 py-4 font-semibold shadow-[0_16px_40px_-12px_rgba(0,0,0,0.6)] md:bottom-8"
+          >
+            <CloudRain size={22} className="shrink-0 text-accent" aria-hidden="true" />
+            {toast}
+          </div>
+        )}
 
         {/* phone tab bar */}
         <nav

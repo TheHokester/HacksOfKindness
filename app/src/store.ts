@@ -12,8 +12,15 @@ export interface Entry {
   conditions?: Conditions // snapshot of local SafeTrase conditions, kept on-device
 }
 
+export interface Person {
+  id: string
+  name: string
+  phone: string
+}
+
 export interface Settings {
   name: string
+  trusted: Person[]
   region: string
   textSize: 'normal' | 'large' | 'larger'
   appearance: 'dark' | 'light'
@@ -46,7 +53,7 @@ export const WEEKLY_GOAL = 4
 
 const ENTRIES_KEY = 'stw.entries.v2'
 const SETTINGS_KEY = 'stw.settings.v2'
-const DEFAULT_SETTINGS: Settings = { name: '', region: 'syd', textSize: 'normal', appearance: 'dark' }
+const DEFAULT_SETTINGS: Settings = { name: '', trusted: [], region: 'syd', textSize: 'normal', appearance: 'dark' }
 
 export function loadEntries(): Entry[] {
   try {
@@ -220,3 +227,29 @@ export function demoEntries(region = 'syd'): Entry[] {
   })
   return out
 }
+
+// ---------- status share (trusted people) ----------
+
+export type StatusKind = 'ok' | 'rough' | 'call'
+
+export const STATUSES: { kind: StatusKind; label: string }[] = [
+  { kind: 'ok', label: 'Checked in, I’m okay' },
+  { kind: 'rough', label: 'Rough day, no need to reply' },
+  { kind: 'call', label: 'Could you give me a call?' },
+]
+
+/** The exact words sent. Never includes mood details, symptoms or notes. */
+export function statusMessage(kind: StatusKind, to?: string) {
+  const hi = to ? `Hi ${to}, ` : 'Hi, '
+  if (kind === 'ok') return `${hi}just checked in on my wellbeing today. I’m okay.`
+  if (kind === 'rough') return `${hi}having a rough day today. No need to reply, just letting you know.`
+  return `${hi}could you give me a call when you get a chance?`
+}
+
+export function smsHref(phone: string, body: string) {
+  const sep = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '&' : '?'
+  return `sms:${phone.replace(/[^+\d]/g, '')}${sep}body=${encodeURIComponent(body)}`
+}
+
+// Fictional contact for the demo (0491 570 xxx is reserved by ACMA for fiction).
+export const DEMO_TRUSTED: Person[] = [{ id: 'sam', name: 'Sam', phone: '0491 570 156' }]

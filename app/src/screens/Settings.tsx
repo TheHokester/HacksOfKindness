@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowRight, Ban, Building2, Smartphone, Stethoscope, Users } from 'lucide-react'
+import { ArrowDown, ArrowRight, Ban, Building2, Smartphone, Stethoscope, Trash2, UserPlus, Users } from 'lucide-react'
 import { forwardRef, useState } from 'react'
 import { REGIONS } from '../data/feed'
-import type { Settings as S } from '../store'
+import { newId, type Settings as S } from '../store'
 import { SectionTitle } from '../components/ui'
 
 interface Props {
@@ -38,7 +38,7 @@ export const Settings = forwardRef<HTMLElement, Props>(function Settings({ setti
           </p>
           <p className="flex items-start gap-3">
             <Users size={20} className="mt-0.5 shrink-0 text-faint" aria-hidden="true" />
-            <span><strong>Trusted people, coming later:</strong> <span className="text-muted">off by default. They’d only ever see “checked in”, never your entries.</span></span>
+            <span><strong>Trusted people:</strong> <span className="text-muted">only get a short status when you choose to send one. Never your entries.</span></span>
           </p>
         </div>
       </section>
@@ -102,6 +102,8 @@ export const Settings = forwardRef<HTMLElement, Props>(function Settings({ setti
           </div>
         </section>
       </div>
+
+      <TrustedPeople settings={settings} onSettings={onSettings} />
 
       <section className="panel mt-5 overflow-hidden" aria-labelledby="data-h">
         <SectionTitle><span id="data-h">Your data</span></SectionTitle>
@@ -167,5 +169,64 @@ function Segmented({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+function TrustedPeople({ settings, onSettings }: { settings: S; onSettings: (s: S) => void }) {
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const full = settings.trusted.length >= 3
+  const add = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim() || full) return
+    onSettings({ ...settings, trusted: [...settings.trusted, { id: newId(), name: name.trim(), phone: phone.trim() }] })
+    setName('')
+    setPhone('')
+  }
+  return (
+    <section className="panel mt-5 overflow-hidden" aria-labelledby="people-h">
+      <SectionTitle><span id="people-h">Trusted people</span></SectionTitle>
+      <div className="grid gap-5 p-5 lg:grid-cols-2">
+        <div>
+          <p className="text-muted">
+            Up to three people you might want to let know how you’re going. They’re saved only on this phone. Nothing is sent unless you send it, and they never see your check-ins.
+          </p>
+          <ul className="mt-4 space-y-2">
+            {settings.trusted.length === 0 && <li className="rounded-xl border border-dashed border-line px-4 py-3 text-muted">No one added yet.</li>}
+            {settings.trusted.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 py-2 pl-2 pr-1">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-bold text-accent" aria-hidden="true">{p.name.slice(0, 1).toUpperCase()}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{p.name}</span>
+                  <span className="block text-[0.875rem] text-muted">{p.phone || 'No number, share another way'}</span>
+                </span>
+                <button
+                  className="grid size-11 place-items-center rounded-full text-faint hover:bg-raised hover:text-text"
+                  aria-label={`Remove ${p.name}`}
+                  onClick={() => onSettings({ ...settings, trusted: settings.trusted.filter((x) => x.id !== p.id) })}
+                >
+                  <Trash2 size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <form onSubmit={add} className="space-y-3">
+          <div>
+            <label htmlFor="tp-name" className="font-semibold">Name</label>
+            <input id="tp-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" disabled={full}
+              className="mt-1.5 min-h-14 w-full rounded-xl border border-line bg-surface-2 px-4 text-[1.0625rem] text-text outline-none placeholder:text-faint focus:border-accent" />
+          </div>
+          <div>
+            <label htmlFor="tp-phone" className="font-semibold">Mobile <span className="font-normal text-muted">Optional</span></label>
+            <input id="tp-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="04xx xxx xxx" disabled={full}
+              className="mt-1.5 min-h-14 w-full rounded-xl border border-line bg-surface-2 px-4 text-[1.0625rem] text-text outline-none placeholder:text-faint focus:border-accent" />
+          </div>
+          <button type="submit" className="btn-secondary w-full" disabled={full || !name.trim()}>
+            <UserPlus size={20} aria-hidden="true" /> {full ? 'Three people added' : 'Add person'}
+          </button>
+        </form>
+      </div>
+    </section>
   )
 }

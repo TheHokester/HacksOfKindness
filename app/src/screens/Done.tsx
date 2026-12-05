@@ -1,9 +1,21 @@
-import { Lock } from 'lucide-react'
+import { ChevronDown, Lock, MessageCircleHeart } from 'lucide-react'
+import { useState } from 'react'
+import { ShareStatus } from '../components/ShareStatus'
 import { KINDS, KIND_ORDER } from '../data/feed'
-import { moodLabel, type Entry } from '../store'
+import { moodLabel, type Entry, type Person } from '../store'
 import { Face, Garden, LevelBadge, weekStatus } from '../components/ui'
 
-export function Done({ entry, entries, onHome, onRecord }: { entry: Entry; entries: Entry[]; onHome: () => void; onRecord: () => void }) {
+interface Props {
+  entry: Entry
+  entries: Entry[]
+  trusted: Person[]
+  onHome: () => void
+  onRecord: () => void
+  onAddPeople: () => void
+}
+
+export function Done({ entry, entries, trusted, onHome, onRecord, onAddPeople }: Props) {
+  const [sharing, setSharing] = useState(false)
   const week = weekStatus(entries)
   const hard = entry.mood === null || entry.mood <= 2
   const title = entry.mood === null ? 'Logged. Go gently today.' : hard ? 'Thanks for checking in on a hard day.' : 'Checked in. Nice one.'
@@ -49,6 +61,28 @@ export function Done({ entry, entries, onHome, onRecord }: { entry: Entry; entri
         <p className="mt-4 flex items-center gap-2 text-[0.9375rem] text-muted">
           <Lock size={15} aria-hidden="true" /> Private. Saved only on this device.
         </p>
+      </section>
+
+      <section className="panel mt-4 w-full overflow-hidden">
+        <button
+          className="flex min-h-16 w-full items-center gap-3.5 px-5 text-left"
+          aria-expanded={sharing}
+          onClick={() => setSharing((v) => !v)}
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised text-accent" aria-hidden="true">
+            <MessageCircleHeart size={22} />
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold">Let someone know?</span>
+            <span className="block text-[0.9375rem] text-muted">Optional. Send a short status, not your entry.</span>
+          </span>
+          <ChevronDown size={20} className={`shrink-0 text-faint transition ${sharing ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        {sharing && (
+          <div className="animate-rise border-t border-line p-5">
+            <ShareStatus trusted={trusted} initial={hard ? 'rough' : 'ok'} onAddPeople={onAddPeople} />
+          </div>
+        )}
       </section>
 
       <div className="mt-7 grid w-full gap-3">

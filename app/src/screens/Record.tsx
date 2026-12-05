@@ -1,8 +1,8 @@
 import { ArrowLeft, Check, Copy, Download, FileText, Lock, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { KINDS, LEVELS, conditionsFor, regionById, type Kind } from '../data/feed'
-import { buildSummary, byDay, dayKey, fmtDate, fmtTime, lastNDays, moodLabel, type Entry, type Settings } from '../store'
-import { Face, LevelBadge, SectionTitle } from '../components/ui'
+import { KINDS, KIND_ORDER, LEVELS, conditionsFor, regionById, type Conditions, type Kind } from '../data/feed'
+import { buildSummary, byDay, dayKey, fmtDate, fmtTime, moodLabel, type Entry, type Settings } from '../store'
+import { Face, LevelBadge, LevelPill, SectionTitle } from '../components/ui'
 
 interface Props {
   entries: Entry[]
@@ -26,7 +26,7 @@ export function Record({ entries, settings, onDelete }: Props) {
         </div>
       </header>
 
-      <Fortnight entries={entries} regionId={settings.region} />
+      <MoodCalendar entries={entries} regionId={settings.region} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="panel overflow-hidden lg:order-1" aria-labelledby="all-h">
@@ -63,123 +63,160 @@ export function Record({ entries, settings, onDelete }: Props) {
   )
 }
 
-// ---------- 14-day picture: mood line over local conditions ----------
+// ---------- mood calendar: one tile per day, marker on high-heat / high-illness days ----------
 
-const CHART_KINDS: { k: Kind; short: string }[] = [
-  { k: 'heat', short: 'Heat' },
-  { k: 'resp', short: 'Illness' },
-  { k: 'air', short: 'Air' },
-]
+const WEEKS = 4
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-function Fortnight({ entries, regionId }: { entries: Entry[]; regionId: string }) {
-  const days = lastNDays(14)
+function calendarDays() {
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) - (WEEKS - 1) * 7)
+  return Array.from({ length: WEEKS * 7 }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() + i)
+    return d
+  })
+}
+
+function MoodCalendar({ entries, regionId }: { entries: Entry[]; regionId: string }) {
   const map = byDay(entries)
-  const cols = days.map((d) => {
-    const e = map.get(dayKey(d))
-    return { d, e, c: e?.conditions ?? conditionsFor(regionId, d) }
+  const todayKey = dayKey(new Date())
+  const now = new Date()
+  const cells = calendarDays().map((d) => {
+    const k = dayKey(d)
+    const e = map.get(k)
+    const future = d > now && k !== todayKey
+    const c = e?.conditions ?? conditionsFor(regionId, d)
+    const flagged = !future && (c.heat >= 4 || c.air >= 4)
+    return { d, k, e, c, future, flagged, isToday: k === todayKey }
   })
+  const latest = [...cells].reverse().find((c) => c.e)
+  const [sel, setSel] = useState<string>(latest?.k ?? todayKey)
+  const selected = cells.find((c) => c.k === sel) ?? cells[cells.length - 1]
 
-  // Line segments between consecutive days that both have a mood.
-  const pts = cols.map((c, i) => (c.e && c.e.mood !== null ? { x: i + 0.5, y: 5 - c.e.mood } : null))
-  const segs: string[] = []
-  let cur: string[] = []
-  pts.forEach((p) => {
-    if (p) cur.push(`${p.x},${p.y}`)
-    else {
-      if (cur.length > 1) segs.push(cur.join(' '))
-      cur = []
-    }
-  })
-  if (cur.length > 1) segs.push(cur.join(' '))
-
-  const harder = cols.filter((c) => c.e && (c.e.mood === null || c.e.mood <= 2))
+  const harder = cells.filter((c) => c.e && (c.e.mood === null || c.e.mood <= 2))
   const harderHot = harder.filter((c) => c.c.heat >= 4).length
   const region = regionById(regionId)
+  const first = cells[0].d
+  const last = cells[cells.length - 1].d
 
   return (
-    <section className="panel overflow-hidden" aria-labelledby="fort-h">
+    <section className="panel overflow-hidden" aria-labelledby="cal-h">
       <SectionTitle>
-        <span id="fort-h">Last 14 days · {region.name}</span>
+        <span id="cal-h">
+          {fmtDate(first, { day: 'numeric', month: 'short' })} to {fmtDate(last, { day: 'numeric', month: 'short' })} · {region.name}
+        </span>
       </SectionTitle>
-      <div className="px-4 pb-5 pt-4 sm:px-5">
-        {harder.length >= 2 && harderHot >= 2 && (
-          <p className="mb-4 text-[1.0625rem] font-semibold">
-            {harderHot} of your {harder.length} harder days were also high-heat days.
-            <span className="block text-[0.9375rem] font-normal text-muted">Something you might mention to your doctor. It isn’t a diagnosis.</span>
-          </p>
-        )}
-        <div className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
-          {/* mood scale */}
-          <div className="flex h-36 flex-col justify-between py-1 text-[0.8125rem] text-muted" aria-hidden="true">
-            <span>Great</span>
-            <span>Okay</span>
-            <span>Rough</span>
-          </div>
-          <div className="relative h-36" role="img" aria-label="Mood over the last 14 days">
-            <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
-            <svg className="absolute inset-x-0 inset-y-3 h-[calc(100%-1.5rem)] w-full overflow-visible" viewBox="0 0 14 4" preserveAspectRatio="none" aria-hidden="true">
-              {segs.map((s) => (
-                <polyline key={s} points={s} fill="none" stroke="var(--app-accent)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-              ))}
-            </svg>
-            {cols.map((c, i) =>
-              c.e ? (
-                <span
-                  key={i}
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${((i + 0.5) / 14) * 100}%`, top: c.e.mood === null ? 'calc(100% - 0.75rem)' : `calc(0.75rem + ${((5 - c.e.mood) / 4) * 100}% - ${((5 - c.e.mood) / 4) * 1.5}rem)` }}
-                  title={`${fmtDate(c.d)}: ${moodLabel(c.e.mood)}`}
-                >
-                  {c.e.mood === null ? (
-                    <span className="block size-3 rotate-45 bg-muted" />
-                  ) : (
-                    <span className="block size-3.5 rounded-full border-[3px] border-accent bg-surface shadow-[0_0_10px_var(--app-glow)]" />
-                  )}
-                </span>
-              ) : null,
-            )}
-          </div>
-
-          {/* condition rows */}
-          {CHART_KINDS.map(({ k, short }) => (
-            <Row key={k} label={short}>
-              {cols.map((c, i) => (
-                <span
-                  key={i}
-                  className="h-5 rounded-[5px]"
-                  style={{ background: c.c[k] >= 4 ? `var(--lv${c.c[k]})` : 'var(--app-raised)' }}
-                  title={`${fmtDate(c.d)}: ${KINDS[k].title} ${LEVELS[c.c[k]].label.toLowerCase()}`}
-                />
-              ))}
-            </Row>
-          ))}
-
-          {/* day labels */}
-          <span />
-          <div className="mt-1.5 grid grid-cols-14 gap-[3px] text-center text-[0.75rem] text-faint" aria-hidden="true">
-            {cols.map((c, i) => (
-              <span key={i} className={i === 13 ? 'font-bold text-text' : ''}>
-                {i === 13 ? 'Now' : c.d.toLocaleDateString('en-AU', { weekday: 'narrow' })}
+      <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div>
+          {harder.length >= 2 && harderHot >= 2 && (
+            <p className="mb-4 text-[1.0625rem] font-semibold">
+              {harderHot} of your {harder.length} harder days were also high-heat days.
+              <span className="block text-[0.9375rem] font-normal text-muted">Something you might mention to your doctor. It isn’t a diagnosis.</span>
+            </p>
+          )}
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2" role="group" aria-label="Mood calendar">
+            {WEEKDAYS.map((w) => (
+              <span key={w} className="pb-1 text-center text-[0.8125rem] font-semibold text-muted" aria-hidden="true">
+                {w.slice(0, 1)}
               </span>
             ))}
+            {cells.map((c) => {
+              const isSel = c.k === selected.k
+              const label = `${fmtDate(c.d, { weekday: 'long', day: 'numeric', month: 'long' })}: ${
+                c.e ? moodLabel(c.e.mood) : c.future ? 'upcoming' : 'no check-in'
+              }${c.flagged ? '. Heatwave or poor air nearby' : ''}`
+              return (
+                <button
+                  key={c.k}
+                  disabled={c.future}
+                  aria-label={label}
+                  aria-pressed={isSel}
+                  onClick={() => setSel(c.k)}
+                  className={`relative grid aspect-square place-items-center rounded-xl transition ${
+                    c.e
+                      ? 'bg-surface-2 text-accent hover:bg-raised'
+                      : c.future
+                        ? 'opacity-30'
+                        : 'border border-dashed border-line text-faint hover:border-accent'
+                  } ${c.isToday && !c.e ? 'border-accent' : ''} ${isSel ? 'ring-2 ring-accent ring-offset-2 ring-offset-surface' : ''}`}
+                >
+                  <span className={`absolute left-1.5 top-0.5 text-[0.625rem] sm:top-1 sm:text-[0.6875rem] font-semibold ${c.isToday ? 'text-accent' : 'text-faint'}`} aria-hidden="true">
+                    {c.d.getDate()}
+                  </span>
+                  {c.flagged && (
+                    <span
+                      className="absolute right-1.5 top-1.5 size-2 rounded-full"
+                      style={{ background: `var(--lv${Math.max(c.c.heat, c.c.air)})`, boxShadow: `0 0 6px var(--lv${Math.max(c.c.heat, c.c.air)})` }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {c.e && (
+                    <span className="mt-3 grid w-[50%] place-items-center sm:mt-2 sm:w-[58%] [&>svg]:h-auto [&>svg]:w-full" aria-hidden="true">
+                      <Face mood={c.e.mood} size={40} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-lv4" /> Heatwave or poor air nearby
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3.5 rounded border border-dashed border-line" /> No check-in
+            </span>
+          </p>
         </div>
-        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem] text-muted">
-          <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-full border-[3px] border-accent" /> Your check-in</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rotate-45 bg-muted" /> Rough day, no details</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-[3px] bg-lv4" /> High or above</span>
-        </p>
+
+        <DayDetail cell={selected} />
       </div>
     </section>
   )
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function DayDetail({ cell }: { cell: { d: Date; e?: Entry; c: Conditions; future: boolean } }) {
+  const { d, e, c } = cell
   return (
-    <>
-      <span className="mt-2 self-center truncate text-[0.8125rem] text-muted">{label}</span>
-      <div className="mt-2 grid grid-cols-14 gap-[3px]">{children}</div>
-    </>
+    <div className="rounded-2xl bg-surface-2 p-5" aria-live="polite">
+      <p className="text-[0.9375rem] font-medium text-muted">{fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      {e ? (
+        <>
+          <div className="mt-3 flex items-center gap-3.5">
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent">
+              <Face mood={e.mood} size={34} />
+            </span>
+            <div>
+              <p className="text-xl font-bold">{e.mood === null ? 'Rough day, no details' : moodLabel(e.mood)}</p>
+              <p className="text-[0.9375rem] text-muted">Checked in at {fmtTime(e.date)}</p>
+            </div>
+          </div>
+          {e.symptoms.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Noticed">
+              {e.symptoms.map((s) => (
+                <li key={s} className="rounded-full border border-line bg-surface px-3 py-1 text-[0.9375rem]">{s}</li>
+              ))}
+            </ul>
+          )}
+          {e.note && <p className="mt-3 text-[1.0625rem]">{e.note}</p>}
+        </>
+      ) : (
+        <p className="mt-3 text-xl font-bold text-muted">No check-in</p>
+      )}
+      <p className="mt-5 text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-muted">Conditions nearby</p>
+      <ul className="mt-2 space-y-2">
+        {KIND_ORDER.map((k) => (
+          <li key={k} className="flex items-center gap-3">
+            <LevelBadge kind={k} level={c[k]} size={30} />
+            <span className="flex-1 text-[0.9375rem]">{KINDS[k].title}</span>
+            <LevelPill level={c[k]} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
